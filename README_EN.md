@@ -4,9 +4,17 @@
 
 A desktop application that generates English (Hengshui handwriting) and Chinese copybooks. Enter text, pick a font, grid and generation mode, preview in real time, then print directly or export to PDF.
 
-Current version: **3.0.1** (rewritten from PyQt6 to Electron since 2.0.0, see [UPGRADE.md](UPGRADE.md); English and Chinese copybooks merged into one app since 3.0.0)
+Current version: **3.0.2** (rewritten from PyQt6 to Electron since 2.0.0, see [UPGRADE.md](UPGRADE.md); English and Chinese copybooks merged into one app since 3.0.0)
 
 Copyright (c) 2026 Taizhou Jiangyan Zhongyu Information Technology Co., Ltd. · Website: https://www.tzzhy.cn/
+
+## Screenshots
+
+| English copybook | Chinese copybook (Mi grid + tracing) |
+| --- | --- |
+| ![English copybook](docs/screenshots/en-main.png) | ![Chinese copybook](docs/screenshots/cn-mizige.png) |
+
+![Print preview](docs/screenshots/print-preview.png)
 
 ## Features
 
@@ -149,7 +157,7 @@ Auto-update requires the filenames in `latest.yml` / `latest-linux.yml` to match
 | Ctrl+S | Save project |
 | Ctrl+Shift+S | Save As |
 | Ctrl+P | Print |
-| Ctrl+F | Export PDF |
+| Ctrl+Shift+E | Export PDF |
 | PageUp / PageDown | Preview paging |
 | Alt+F / Alt+E / Alt+H | Open File / Edit / Help menu |
 

@@ -71,19 +71,26 @@ async function startCapture(resolvePreload) {
 
   try {
     const displays = screen.getAllDisplays()
-    const maxScale = Math.max(...displays.map((d) => d.scaleFactor))
-    const thumbSize = {
-      width: Math.round(Math.max(...displays.map((d) => d.size.width)) * maxScale),
-      height: Math.round(Math.max(...displays.map((d) => d.size.height)) * maxScale)
+    // 不同屏幕的缩放比例可能不同：按 scaleFactor 分组各取一次缩略图，
+    // 避免低 DPI 屏被按高 DPI 屏的比例放大而导致识别率下降
+    const byDisplay = new Map()
+    const scales = [...new Set(displays.map((d) => d.scaleFactor))]
+    for (const scale of scales) {
+      const group = displays.filter((d) => d.scaleFactor === scale)
+      const thumbnailSize = {
+        width: Math.round(Math.max(...group.map((d) => d.size.width)) * scale),
+        height: Math.round(Math.max(...group.map((d) => d.size.height)) * scale)
+      }
+      const list = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize })
+      for (const d of group) {
+        const source = list.find((s) => s.display_id === String(d.id))
+        if (source) byDisplay.set(d.id, source)
+      }
     }
-    const sources = await desktopCapturer.getSources({
-      types: ['screen'],
-      thumbnailSize: thumbSize
-    })
-    if (!sources.length) throw new Error(translator('err.captureFailed'))
+    if (byDisplay.size === 0) throw new Error(translator('err.captureFailed'))
 
     for (const display of displays) {
-      const source = sources.find((s) => s.display_id === String(display.id)) || sources[0]
+      const source = byDisplay.get(display.id) || [...byDisplay.values()][0]
       if (!source) break
 
       const win = new BrowserWindow({

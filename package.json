@@ -1,10 +1,21 @@
 {
   "name": "zhy-en-copybook-electron",
-  "version": "3.0.1",
+  "version": "3.0.2",
   "description": "钟毓字帖生成器（中英文字帖）",
   "main": "out/main/index.js",
   "author": "泰州姜堰钟毓信息技术有限公司",
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pollybird/zhongyu_copybook.git"
+  },
+  "bugs": {
+    "url": "https://github.com/pollybird/zhongyu_copybook/issues"
+  },
+  "homepage": "https://www.tzzhy.cn/",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build",
@@ -14,6 +25,7 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "licenses": "node scripts/collect-licenses.mjs",
     "pack": "electron-vite build && electron-builder --dir",
     "dist": "electron-vite build && electron-builder",
     "build:all": "npm run build && electron-builder --linux AppImage deb rpm --x64 --arm64 --publish never && electron-builder --win nsis --x64 --publish never && electron-builder --mac dmg --x64 --arm64 --publish never",
@@ -44,6 +56,10 @@
       {
         "from": "resources/copyright.txt",
         "to": "copyright.txt"
+      },
+      {
+        "from": "resources/THIRD_PARTY_NOTICES.txt",
+        "to": "THIRD_PARTY_NOTICES.txt"
       },
       {
         "from": "resources/ocr-data",

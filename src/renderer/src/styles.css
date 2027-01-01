@@ -196,6 +196,11 @@ body {
   align-items: center;
 }
 
+/* 中文字体名可能很长（如「田英章楷书」），单独占满一行，避免下拉框里只剩一个字 */
+#cn-font-name {
+  grid-column: 2 / -1;
+}
+
 .field-label {
   font-weight: 500;
   white-space: nowrap;

@@ -1,6 +1,10 @@
 import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 import { join, resolve } from 'path'
 import fs from 'fs/promises'
+import { execFile } from 'child_process'
+import { promisify } from 'util'
+
+const execFileAsync = promisify(execFile)
 
 function documentsPath() {
   return app.getPath('documents')
@@ -130,6 +134,27 @@ export function registerIpc(getMainWindow, resolveIcon, t) {
   ipcMain.handle('window:set-title', (_event, title) => {
     const win = getMainWindow()
     if (win && !win.isDestroyed()) win.setTitle(title)
+  })
+
+  // Linux 下补充 fontconfig 已安装字体：Chromium 的 queryLocalFonts 会漏掉个别中文字体，
+  // 只补名单、不读字体文件，取不到时返回空数组由渲染层沿用原有逻辑
+  ipcMain.handle('fonts:list-system', async () => {
+    if (process.platform !== 'linux') return []
+    try {
+      const { stdout } = await execFileAsync('fc-list', [':', 'family'], {
+        maxBuffer: 8 * 1024 * 1024
+      })
+      const names = new Set()
+      for (const line of stdout.split('\n')) {
+        for (const part of line.split(',')) {
+          const name = part.trim()
+          if (name) names.add(name)
+        }
+      }
+      return [...names]
+    } catch {
+      return []
+    }
   })
 
   ipcMain.handle('dialog:open-project', async () => {

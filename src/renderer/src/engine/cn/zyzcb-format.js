@@ -5,6 +5,10 @@
  * 不可翻译；读取旧工程时字段名沿用 2.0.x 的 .zyzcb 字段。
  */
 
+import { FIELD_RANGES } from '../../../../shared/field-ranges.js'
+
+const RANGE = FIELD_RANGES.cn
+
 /** 中文字帖写入 .zycb 时落盘的字段（顺序即 JSON 字段顺序） */
 export const CN_KEYS = [
   'text',
@@ -45,9 +49,9 @@ export function normalizeSettings(raw = {}) {
   return {
     text: typeof raw.text === 'string' ? raw.text : d.text,
     font_name: typeof raw.font_name === 'string' ? raw.font_name : d.font_name,
-    font_size: numOr(raw.font_size, d.font_size, 8, 72),
-    offset_x: numOr(raw.offset_x, d.offset_x, -200, 200),
-    offset_y: numOr(raw.offset_y, d.offset_y, -200, 200),
+    font_size: numOr(raw.font_size, d.font_size, ...RANGE.font_size),
+    offset_x: numOr(raw.offset_x, d.offset_x, ...RANGE.offset_x),
+    offset_y: numOr(raw.offset_y, d.offset_y, ...RANGE.offset_y),
     grid_type: GRID_TYPES.includes(raw.grid_type) ? raw.grid_type : d.grid_type,
     mode: MODES.includes(raw.mode) ? raw.mode : d.mode,
     title: typeof raw.title === 'string' ? raw.title : d.title,

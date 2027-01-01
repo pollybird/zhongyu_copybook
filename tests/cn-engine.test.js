@@ -1,14 +1,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
 
 import {
   calculatePages,
   getGridParams,
   buildPages,
+  buildRowPlan,
   layoutPage,
   numToChinese
 } from '../src/renderer/src/engine/cn/copybook.js'
 import { DEFAULT_SETTINGS, normalizeSettings } from '../src/renderer/src/engine/cn/zyzcb-format.js'
+import { normalizeSettings as normalizeEn } from '../src/renderer/src/engine/en/zyecb-format.js'
+import { FIELD_RANGES } from '../src/shared/field-ranges.js'
 
 const charsOf = (pages) =>
   pages.flatMap((rows) => rows.flatMap((row) => row.cells.map((cell) => cell.char)))
@@ -91,4 +95,54 @@ test('中文字号与偏移按边界夹取', () => {
   assert.equal(s.font_size, 72)
   assert.equal(s.offset_x, -200)
   assert.equal(s.offset_y, 200)
+})
+
+test('行计划与逐页排版共用同一份折行结果', () => {
+  const text = '字'.repeat(13) + '\n\n' + '字'.repeat(25)
+  const plan = buildRowPlan(text, '米字格', '描红')
+  assert.deepEqual(
+    plan.infos.map((i) => [i.startRow, i.lineRows]),
+    [
+      [0, 2],
+      [2, 1],
+      [3, 3]
+    ]
+  )
+  // 页数由同一份计划推出：6 行文本 → 1 页
+  assert.equal(calculatePages(text, '米字格', '描红'), 1)
+  assert.equal(plan.totalRows, 6)
+})
+
+test('增补平面字符按码点占一格，不被拆成两半', () => {
+  const text = '𠀀'.repeat(13) // U+20000，UTF-16 下每字占 2 个码元
+  const { infos } = buildRowPlan(text, '米字格', '描红')
+  assert.equal(infos[0].chars.length, 13)
+  assert.equal(infos[0].lineRows, 2)
+  const pages = buildPages({ ...DEFAULT_SETTINGS, text, mode: '描红' })
+  const chars = pages.flatMap((rows) => rows.flatMap((row) => row.cells.map((c) => c.char)))
+  assert.equal(chars.length, 13)
+  assert.ok(chars.every((c) => c === '𠀀'))
+})
+
+test('界面输入范围与工程夹取范围取自同一份常量', () => {
+  const html = fs.readFileSync('src/renderer/index.html', 'utf-8')
+  const attrOf = (id) => {
+    const tag = html.match(new RegExp(`<input[^>]*id="${id}"[^>]*>`))
+    assert.ok(tag, `缺少输入框 ${id}`)
+    return [Number(tag[0].match(/min="(-?\d+)"/)[1]), Number(tag[0].match(/max="(-?\d+)"/)[1])]
+  }
+  assert.deepEqual(attrOf('cn-font-size'), FIELD_RANGES.cn.font_size)
+  assert.deepEqual(attrOf('cn-offset-x'), FIELD_RANGES.cn.offset_x)
+  assert.deepEqual(attrOf('cn-offset-y'), FIELD_RANGES.cn.offset_y)
+  assert.deepEqual(attrOf('inp-font-size'), FIELD_RANGES.en.font_size)
+  assert.deepEqual(attrOf('inp-spacing'), FIELD_RANGES.en.letter_spacing)
+  assert.deepEqual(attrOf('inp-x'), FIELD_RANGES.en.position_x)
+  assert.deepEqual(attrOf('inp-y'), FIELD_RANGES.en.position_y)
+  // 保存时不再静默降级：界面允许的最大值能被工程完整保留
+  const [cnMin, cnMax] = FIELD_RANGES.cn.font_size
+  assert.equal(normalizeSettings({ font_size: cnMax }).font_size, cnMax)
+  assert.equal(normalizeSettings({ font_size: cnMin }).font_size, cnMin)
+  const [enMin, enMax] = FIELD_RANGES.en.font_size
+  assert.equal(normalizeEn({ font_size: enMax }).font_size, enMax)
+  assert.equal(normalizeEn({ font_size: enMin }).font_size, enMin)
 })

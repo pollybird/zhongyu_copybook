@@ -84,6 +84,7 @@ if (!gotLock) {
     const launchFile = process.argv.find((a) => isProjectFile(a))
     if (launchFile) queueOpenFile(launchFile)
 
+    registerWebContentsGuards()
     createWindow()
     initAutoUpdater(() => mainWindow)
 
@@ -108,6 +109,30 @@ function resolveIcon() {
   return join(process.cwd(), 'resources', 'app_icon.png')
 }
 
+/** 所有 webContents 的统一兜底：禁止新窗口、禁止外站导航、默认拒绝权限请求 */
+function registerWebContentsGuards() {
+  app.on('web-contents-created', (_event, contents) => {
+    // 应用内不存在需要打开的新窗口，外链一律走菜单里的系统浏览器
+    contents.setWindowOpenHandler(() => ({ action: 'deny' }))
+
+    contents.on('will-navigate', (event, url) => {
+      if (url === contents.getURL()) return
+      try {
+        const current = new URL(contents.getURL())
+        const next = new URL(url)
+        // 仅放行 dev server 同源刷新；file:// 与外站导航一律拦截
+        if (current.protocol === 'file:' || current.origin !== next.origin) {
+          event.preventDefault()
+        }
+      } catch {
+        event.preventDefault()
+      }
+    })
+
+    contents.session.setPermissionRequestHandler((_wc, _permission, callback) => callback(false))
+  })
+}
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1000,
@@ -121,8 +146,9 @@ function createWindow() {
       preload: resolvePreload(),
       contextIsolation: true,
       nodeIntegration: false,
-      // 主窗 preload 需要暴露文件读写等能力，暂不开启沙箱（后续单独收敛）
-      sandbox: false
+      // preload 仅用 contextBridge / ipcRenderer，文件能力全部在主进程，
+      // 因此主窗与打印、预览、截图窗口一样开启沙箱
+      sandbox: true
     }
   })
   // 与原版一致：启动后最大化
@@ -226,7 +252,7 @@ function buildMenu() {
         },
         {
           label: L.item(t('menu.exportPdf'), 'E', '...'),
-          accelerator: 'CmdOrCtrl+F',
+          accelerator: 'CmdOrCtrl+Shift+E',
           click: () => sendMenuAction('exportPdf')
         },
         { type: 'separator' },

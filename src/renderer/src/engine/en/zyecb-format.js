@@ -5,6 +5,10 @@
  * 不可翻译；读取旧工程时字段名沿用 2.0.x 的 .zyecb 字段。
  */
 
+import { FIELD_RANGES } from '../../../../shared/field-ranges.js'
+
+const RANGE = FIELD_RANGES.en
+
 // 内置字体（工程文件中的枚举令牌，中文勿翻译）
 export const FONT_FOUNTAIN_PEN = '衡水钢笔体'
 export const FONT_GEL_PEN = '衡水中性笔体'
@@ -53,10 +57,10 @@ export function normalizeSettings(raw = {}) {
     : [...d.custom_headers]
   return {
     text_content: typeof raw.text_content === 'string' ? raw.text_content : d.text_content,
-    font_size: numOr(raw.font_size, d.font_size, 10, 50),
-    letter_spacing: numOr(raw.letter_spacing, d.letter_spacing, -10, 20),
-    position_x: numOr(raw.position_x, d.position_x, -200, 200),
-    position_y: numOr(raw.position_y, d.position_y, -200, 200),
+    font_size: numOr(raw.font_size, d.font_size, ...RANGE.font_size),
+    letter_spacing: numOr(raw.letter_spacing, d.letter_spacing, ...RANGE.letter_spacing),
+    position_x: numOr(raw.position_x, d.position_x, ...RANGE.position_x),
+    position_y: numOr(raw.position_y, d.position_y, ...RANGE.position_y),
     line_type: raw.line_type === '单横线' ? '单横线' : d.line_type,
     generate_mode: ['描红', '抄写', '描红+抄写', '字帖'].includes(raw.generate_mode)
       ? raw.generate_mode

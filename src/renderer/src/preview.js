@@ -87,6 +87,76 @@ const localeReady = window.api.getLocale().then((locale) => {
   applyStaticI18n()
 })
 
+// 当前文档的渲染上下文与已渲染页（虚拟滚动：只保留可视区附近的画布）
+let renderCtx = null
+const renderedPages = new Map()
+let observer = null
+// 打印期间禁止回收画布：打印对话框读的是当前 DOM，缺页会打成空白
+let printing = false
+
+/** 为指定页创建并绘制画布（已渲染则跳过） */
+function renderPageAt(index) {
+  if (!renderCtx || renderedPages.has(index)) return
+  const holder = pagesEl.children[index]
+  if (!holder) return
+  const { pages, settings, lang, scale, width, height } = renderCtx
+  holder.textContent = ''
+  const canvas = document.createElement('canvas')
+  canvas.width = width * scale
+  canvas.height = height * scale
+  const ctx = canvas.getContext('2d')
+  ctx.setTransform(scale, 0, 0, scale, 0, 0)
+  renderPage(lang, ctx, pages[index], settings, index, pages.length, lang)
+  holder.appendChild(canvas)
+  renderedPages.set(index, canvas)
+}
+
+/** 回收离屏页的画布，避免长文档把每页约 14MB 的像素缓冲全部留在内存里 */
+function dropPageAt(index) {
+  const canvas = renderedPages.get(index)
+  if (!canvas) return
+  canvas.remove()
+  renderedPages.delete(index)
+}
+
+function setupObserver() {
+  if (observer) observer.disconnect()
+  observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        const index = Number(entry.target.dataset.index)
+        if (entry.isIntersecting) renderPageAt(index)
+        else if (!printing) dropPageAt(index)
+      }
+    },
+    // 上下各预渲染约 1.2 屏，滚动时不出现空白
+    { root: scroll, rootMargin: '120% 0px' }
+  )
+  Array.prototype.forEach.call(pagesEl.children, (el) => observer.observe(el))
+}
+
+/** 打印前把全部页画出来：系统打印对话框只认当前 DOM 内容 */
+async function renderAllPages() {
+  const total = totalPages
+  const CHUNK = 5
+  printing = true
+  btnPrint.disabled = true
+  showProgress(t('preview.preparing'), 0)
+  await nextFrame()
+  for (let i = 0; i < total; i++) {
+    renderPageAt(i)
+    if ((i + 1) % CHUNK === 0 || i === total - 1) {
+      showProgress(
+        t('preview.rendering', { current: i + 1, total }),
+        Math.round(((i + 1) / total) * 100)
+      )
+      await nextFrame()
+    }
+  }
+  hideProgress()
+  btnPrint.disabled = false
+}
+
 window.api.onPrintData(async (data) => {
   const token = ++renderToken
   try {
@@ -107,40 +177,30 @@ window.api.onPrintData(async (data) => {
     const pages = buildPages(lang, settings)
     const { width, height } = pageSize(lang)
     if (token !== renderToken) return
+
+    if (observer) {
+      observer.disconnect()
+      observer = null
+    }
+    renderedPages.clear()
     pagesEl.innerHTML = ''
     totalPages = pages.length
     pageIndicator.textContent = ''
 
-    // 每渲染 2 页让出一帧，避免长文档阻塞 UI（翻页、缩放、关闭按钮）
-    const CHUNK = 2
+    // 先按 A4 尺寸铺好占位，画布按可视区按需创建
     for (let i = 0; i < pages.length; i++) {
       const pageDiv = document.createElement('div')
       pageDiv.className = 'pdf-page'
-      const canvas = document.createElement('canvas')
-      const scale = renderScale(lang, PRINT_DPR)
-      canvas.width = width * scale
-      canvas.height = height * scale
-      const ctx = canvas.getContext('2d')
-      ctx.setTransform(scale, 0, 0, scale, 0, 0)
-      renderPage(lang, ctx, pages[i], settings, i, pages.length, lang)
-      pageDiv.appendChild(canvas)
+      pageDiv.dataset.index = String(i)
       pagesEl.appendChild(pageDiv)
-
-      if ((i + 1) % CHUNK === 0 || i === pages.length - 1) {
-        showProgress(
-          t('preview.rendering', { current: i + 1, total: pages.length }),
-          Math.round(((i + 1) / pages.length) * 100)
-        )
-        await nextFrame()
-        if (token !== renderToken) return
-      }
     }
 
-    // 等待两帧，确保布局与光栅化完成
-    await new Promise((resolve) =>
-      requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
-    )
-    await document.fonts.ready
+    renderCtx = { pages, settings, lang, scale: renderScale(lang, PRINT_DPR), width, height }
+    setupObserver()
+
+    // 首次至少画出首页，避免窗口显示瞬间空白
+    renderPageAt(0)
+    await nextFrame()
     if (token !== renderToken) return
 
     scroll.scrollTop = 0
@@ -158,13 +218,32 @@ window.api.onPrintData(async (data) => {
   }
 })
 
-btnPrint.onclick = () => {
+btnPrint.onclick = async () => {
   btnPrint.disabled = true
-  // 对话框关闭后恢复按钮（无论打印完成还是取消）
+  try {
+    await renderAllPages()
+  } catch (err) {
+    console.error('打印前渲染失败', err)
+    printing = false
+    btnPrint.disabled = false
+    return
+  }
   window.api.previewPrint()
+  // 对话框关闭后恢复按钮，并把再次离屏的画布回收
   setTimeout(() => {
     btnPrint.disabled = false
-  }, 1000)
+    printing = false
+    for (const index of [...renderedPages.keys()]) {
+      const el = pagesEl.children[index]
+      const top = el ? el.offsetTop : 0
+      if (
+        top < scroll.scrollTop - scroll.clientHeight ||
+        top > scroll.scrollTop + scroll.clientHeight * 2
+      ) {
+        dropPageAt(index)
+      }
+    }
+  }, 3000)
 }
 
 document.getElementById('zoom-in').onclick = () => {

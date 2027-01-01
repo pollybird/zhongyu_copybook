@@ -125,10 +125,12 @@ jobs:
           if [ -z "$GITCODE_TOKEN" ]; then
             echo "GITCODE_TOKEN 未配置，跳过 GitCode 同步"; exit 0
           fi
-          git remote add gitcode "https://pollybird:${GITCODE_TOKEN}@gitcode.com/pollybird/zhongyu_copybook.git"
-          # main 是浅克隆且不带 tag，先按名取回本次 tag 再推送
+          # 令牌只随单条命令以请求头传入，不写进 .git/config
           git fetch --depth=1 origin "refs/tags/${RELEASE_TAG}:refs/tags/${RELEASE_TAG}"
-          git push gitcode "refs/tags/${RELEASE_TAG}:refs/tags/${RELEASE_TAG}"
+          AUTH="$(printf 'pollybird:%s' "$GITCODE_TOKEN" | base64 -w0)"
+          git -c http.extraheader="Authorization: Basic ${AUTH}" \
+            push "https://gitcode.com/pollybird/zhongyu_copybook.git" \
+            "refs/tags/${RELEASE_TAG}:refs/tags/${RELEASE_TAG}"
 
       - name: Publish artifacts to GitCode
         if: ${{ github.event.inputs.gitcode == 'true' }}

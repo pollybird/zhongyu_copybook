@@ -4,9 +4,17 @@
 
 生成中英文（英语衡水体 / 汉字）字帖的桌面应用。输入内容，选择字体、线格与生成模式，即可实时预览，并可直接打印、打印预览或导出为 PDF。
 
-当前版本：**3.0.1**（自 2.0.0 起由 PyQt6 重构为 Electron，见 [UPGRADE.md](UPGRADE.md)；3.0.0 起中英文字帖合为一个程序）
+当前版本：**3.0.2**（自 2.0.0 起由 PyQt6 重构为 Electron，见 [UPGRADE.md](UPGRADE.md)；3.0.0 起中英文字帖合为一个程序）
 
 版权所有 (c) 2026 泰州姜堰钟毓信息技术有限公司 · 官网：https://www.tzzhy.cn/
+
+## 界面预览
+
+| 英文字帖主界面 | 中文字帖（米字格 + 描红） |
+| --- | --- |
+| ![英文字帖主界面](docs/screenshots/en-main.png) | ![中文字帖米字格](docs/screenshots/cn-mizige.png) |
+
+![打印预览窗口](docs/screenshots/print-preview.png)
 
 ## 功能特性
 
@@ -158,7 +166,7 @@ GitCode 同步使用 `GITCODE_TOKEN`（GitCode 访问令牌）；手动触发工
 | Ctrl+S | 保存工程 |
 | Ctrl+Shift+S | 另存为 |
 | Ctrl+P | 打印 |
-| Ctrl+F | 导出 PDF |
+| Ctrl+Shift+E | 导出 PDF |
 | PageUp / PageDown | 预览翻页 |
 | Alt+F / Alt+E / Alt+H | 打开文件 / 编辑 / 帮助菜单 |
 

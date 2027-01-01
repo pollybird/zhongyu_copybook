@@ -240,7 +240,7 @@ export function renderPage(ctx, rows, settings, pageIndex, totalPages, uiLang = 
   ctx.textAlign = 'left'
   ctx.textBaseline = 'alphabetic'
 
-  // 复用排版时的度量，保证与换行计算完全一致
+  // 按相同参数重建度量：同一 font / letter_spacing 下度量是确定的，与换行计算结果一致
   const measurer = createMeasurer(settings)
 
   for (const row of rows) {

@@ -4,6 +4,7 @@ import { defaultSettings, parseProject, serializeProject } from './engine/projec
 import { showAlert, showQuestion, showPrompt, showTextPage, setModalI18n } from './modals.js'
 import { initUpdateUI, setUpdateI18n } from './update-ui.js'
 import { createT, getLang, getDefaultDocs } from '../../shared/i18n.js'
+import { FIELD_RANGES } from '../../shared/field-ranges.js'
 import agreementZh from './assets/agreement.txt?raw'
 import agreementEn from './assets/agreement.en.txt?raw'
 
@@ -310,14 +311,14 @@ function bindInputs() {
     })
   }
   // 英文
-  bindNumber(els.fontSize, 'font_size', 10, 50)
-  bindNumber(els.spacing, 'letter_spacing', -10, 20)
-  bindNumber(els.posX, 'position_x', -50, 50)
-  bindNumber(els.posY, 'position_y', -50, 50)
+  bindNumber(els.fontSize, 'font_size', ...FIELD_RANGES.en.font_size)
+  bindNumber(els.spacing, 'letter_spacing', ...FIELD_RANGES.en.letter_spacing)
+  bindNumber(els.posX, 'position_x', ...FIELD_RANGES.en.position_x)
+  bindNumber(els.posY, 'position_y', ...FIELD_RANGES.en.position_y)
   // 中文
-  bindNumber(els.cnFontSize, 'font_size', 10, 100)
-  bindNumber(els.cnOffsetX, 'offset_x', -50, 50)
-  bindNumber(els.cnOffsetY, 'offset_y', -50, 50)
+  bindNumber(els.cnFontSize, 'font_size', ...FIELD_RANGES.cn.font_size)
+  bindNumber(els.cnOffsetX, 'offset_x', ...FIELD_RANGES.cn.offset_x)
+  bindNumber(els.cnOffsetY, 'offset_y', ...FIELD_RANGES.cn.offset_y)
 
   // 取色器：拖动时实时预览，松开后即写入工程
   const bindColor = (input, key) => {
@@ -785,6 +786,15 @@ function loadCnFonts() {
       } catch (err) {
         console.warn('queryLocalFonts failed:', err)
       }
+    }
+    // queryLocalFonts 会漏掉部分已安装的中文字体，补上 fontconfig 的名单后去重
+    try {
+      const extra = await window.api.listSystemFonts()
+      if (Array.isArray(extra) && extra.length) {
+        families = [...new Set([...families, ...extra])].sort((a, b) => a.localeCompare(b))
+      }
+    } catch (err) {
+      console.warn('listSystemFonts failed:', err)
     }
     if (families.length === 0) {
       families = [

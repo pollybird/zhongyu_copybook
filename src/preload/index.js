@@ -46,6 +46,8 @@ contextBridge.exposeInMainWorld('api', {
 
   // 窗口
   setTitle: (title) => ipcRenderer.invoke('window:set-title', title),
+  // 系统已安装字体族（Linux 下补充 queryLocalFonts 漏掉的字体）
+  listSystemFonts: () => ipcRenderer.invoke('fonts:list-system'),
   // 主进程请求渲染进程确认是否可关闭（有未保存工程时由渲染进程弹窗确认）
   onCloseCheckRequest: (callback) => {
     const handler = () => callback()

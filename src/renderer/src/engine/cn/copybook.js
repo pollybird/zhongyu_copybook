@@ -51,37 +51,42 @@ export function getGridParams(gridType) {
 }
 
 /**
+ * 把文本折算成“每个文本行占多少排版行”的计划。
+ * 页数计算与逐页排版共用同一份计划，避免两处公式各改各的。
+ * 字符一律按码点切分（Array.from），emoji、增补平面生僻字不会被拆成两半。
+ */
+export function buildRowPlan(text, gridType, mode) {
+  const { colsPerPage } = getGridParams(gridType)
+  const copy = COPY_MODES.includes(mode)
+  const infos = []
+  let row = 0
+  for (const line of (text || '').split('\n')) {
+    const chars = Array.from(line)
+    const lineRows = chars.length ? Math.ceil(chars.length / colsPerPage) * (copy ? 2 : 1) : 1
+    infos.push({ line, chars, lineRows, startRow: row })
+    row += lineRows
+  }
+  return { infos, totalRows: row }
+}
+
+/**
  * 计算字帖页数（与原版 utils.py calculate_pages 逻辑一致）
  */
 export function calculatePages(text, gridType, mode) {
-  const { rowsPerPage, colsPerPage } = getGridParams(gridType)
-
-  const lines = text.split('\n')
-  let textRows = 0
-
-  for (const line of lines) {
-    if (line) {
-      let lineRows = Math.ceil(line.length / colsPerPage)
-      if (COPY_MODES.includes(mode)) {
-        lineRows *= 2
-      }
-      textRows += lineRows
-    } else {
-      textRows += 1
-    }
-  }
-
-  if (textRows === 0) return 1
-  return Math.ceil(textRows / rowsPerPage)
+  const { rowsPerPage } = getGridParams(gridType)
+  const { totalRows } = buildRowPlan(text, gridType, mode)
+  if (totalRows === 0) return 1
+  return Math.ceil(totalRows / rowsPerPage)
 }
 
 /**
  * 对全部内容进行分页排版，返回每页的 rows（供 renderPage 直接复用，
- * 预览翻页时不再重复排版）。
+ * 预览翻页时不再重复排版）。行计划只构建一次，逐页排版共用。
  */
 export function buildPages(settings) {
   const text = settings.text || ''
   const total = calculatePages(text, settings.grid_type, settings.mode)
+  const plan = buildRowPlan(text, settings.grid_type, settings.mode)
   const pages = []
   for (let i = 0; i < total; i++) {
     const { rows } = layoutPage(
@@ -93,7 +98,8 @@ export function buildPages(settings) {
       settings.offset_y || 0,
       settings.font_size,
       settings.font_name,
-      settings.trace_color || TRACE_COLOR
+      settings.trace_color || TRACE_COLOR,
+      plan
     )
     pages.push(rows)
   }
@@ -113,29 +119,14 @@ export function layoutPage(
   offsetY,
   fontSize,
   fontName,
-  traceColor = TRACE_COLOR
+  traceColor = TRACE_COLOR,
+  plan = null
 ) {
   const { gridSize, rowsPerPage, colsPerPage, lineSpacing } = getGridParams(gridType)
 
-  const lines = text.split('\n')
   const startRow = pageIndex * rowsPerPage
-
-  // 预计算每行文本占用的行数
-  const lineInfos = []
-  let currentRow = 0
-  for (const line of lines) {
-    if (line) {
-      let lineRows = Math.ceil(line.length / colsPerPage)
-      if (COPY_MODES.includes(mode)) {
-        lineRows *= 2
-      }
-      lineInfos.push({ line, lineRows, startRow: currentRow })
-      currentRow += lineRows
-    } else {
-      lineInfos.push({ line: '', lineRows: 1, startRow: currentRow })
-      currentRow += 1
-    }
-  }
+  // 行计划由调用方一次性构建（buildPages），单页调用时按需现算
+  const lineInfos = (plan || buildRowPlan(text, gridType, mode)).infos
 
   const rows = []
   let nextLine = 0
@@ -162,12 +153,12 @@ export function layoutPage(
 
         for (let j = 0; j < charsPerRow; j++) {
           const charIdx = startCharIdx + j
-          if (charIdx >= info.line.length) break
+          if (charIdx >= info.chars.length) break
           // 格子中心坐标（textAlign:center / textBaseline:middle）
           const x = MARGIN + j * gridSize + offsetX + gridSize / 2
           const charY = y + offsetY + gridSize / 2
           const color = TRACE_MODES.includes(mode) ? traceColor : BLACK
-          cells.push({ x, y: charY, char: info.line[charIdx], color })
+          cells.push({ x, y: charY, char: info.chars[charIdx], color })
         }
         nextLine = li
         nextChar = startCharIdx + charsPerRow
