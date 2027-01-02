@@ -1,11 +1,11 @@
+# 钟毓字帖生成器
+
 <p align="center">
   <a href="https://github.com/pollybird/zhongyu_copybook/releases/latest"><img src="https://img.shields.io/github/v/release/pollybird/zhongyu_copybook?label=release&color=2ea44f" alt="release"></a>
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-1f6feb" alt="platform">
   <img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="license">
   <a href="https://github.com/pollybird/zhongyu_copybook/releases"><img src="https://img.shields.io/github/downloads/pollybird/zhongyu_copybook/total?color=orange" alt="downloads"></a>
 </p>
-
-# 钟毓字帖生成器
 
 **把文字排成 A4 字帖的桌面软件：输入内容、选好字体和格子，立刻预览，直接打印或导出 PDF。**
 
