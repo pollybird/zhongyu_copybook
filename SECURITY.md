@@ -13,7 +13,7 @@
 请**不要**在公开 Issue 中披露漏洞细节。推荐按以下顺序报告：
 
 1. 使用 GitHub 的[私密漏洞报告](https://github.com/pollybird/zhongyu_copybook/security/advisories/new)（Security → Report a vulnerability）；
-2. 若无法使用上述入口，可通过官网 <https://www.tzzhy.cn/> 公布的联系方式联系维护者，并在标题中注明「安全」。
+2. 若无法使用上述入口，可通过官网 <https://www.tzzhy.cn/> 公布的联系方式联系维护者，并在标题中注明“安全”。
 
 报告时请尽量包含：
 
